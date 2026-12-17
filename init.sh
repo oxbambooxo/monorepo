@@ -205,7 +205,7 @@ check_main_complete() {
   for n in $list; do
     is_worktree_root "$MAIN/repos/$n" || missing="$missing $n"
   done
-  [ -z "$missing" ] || die "主 workspace（$MAIN）还缺这些仓库：$missing。先在主 workspace 运行 ./init.sh"
+  [ -z "$missing" ] || die "主 workspace（${MAIN}）还缺这些仓库：${missing}。先在主 workspace 运行 ./init.sh"
 }
 
 # 版本号比较：$1 >= $2
@@ -392,9 +392,9 @@ cmd_init() {
     dest="$ROOT/repos/$n"
     if [ -e "$dest" ]; then
       if is_worktree_root "$dest"; then
-        SKIPPED=$((SKIPPED + 1)); log "skip    $n（已存在）"
+        SKIPPED=$((SKIPPED + 1)); log "skip    ${n}（已存在）"
       else
-        fail "$n：$dest 已存在但不是 git 仓库，不覆盖"
+        fail "${n}：$dest 已存在但不是 git 仓库，不覆盖"
       fi
       continue
     fi
@@ -403,15 +403,15 @@ cmd_init() {
       if run git clone -q -- "$(repo_url "$n")" "$dest"; then
         CLONED=$((CLONED + 1))
       else
-        fail "$n：git clone 失败"
+        fail "${n}：git clone 失败"
       fi
     else
       src="$MAIN/repos/$n"
-      run git -C "$src" fetch -q origin || { fail "$n：fetch 失败"; continue; }
+      run git -C "$src" fetch -q origin || { fail "${n}：fetch 失败"; continue; }
       if base="$(default_branch "$src")" && run git -C "$src" worktree add -q --detach "$dest" "$base"; then
-        WORKTREES=$((WORKTREES + 1)); log "worktree $n（detached，$base）"
+        WORKTREES=$((WORKTREES + 1)); log "worktree ${n}（detached，${base}）"
       else
-        fail "$n：开子 worktree 失败"
+        fail "${n}：开子 worktree 失败"
       fi
     fi
   done
@@ -442,40 +442,40 @@ cmd_worktree() {
   else
     [ ! -e "$task" ] || die "$task 已存在，但不是分支 $BRANCH 的 worktree"
     add_worktree_on_branch "$MAIN" "$task" "$BRANCH" || die "开 workspace worktree 失败"
-    log "worktree workspace → $task（$BRANCH）"
+    log "worktree workspace → ${task}（${BRANCH}）"
   fi
 
   # 全部子仓库
   for n in $list; do
     src="$MAIN/repos/$n"
     dest="$task/repos/$n"
-    run git -C "$src" fetch -q origin || { fail "$n：fetch 失败"; continue; }
+    run git -C "$src" fetch -q origin || { fail "${n}：fetch 失败"; continue; }
     if contains "$n" "$NAMES"; then
       existing="$(worktree_of_branch "$src" "$BRANCH")"
       if [ -n "$existing" ]; then
         if [ "$existing" = "$dest" ]; then
-          SKIPPED=$((SKIPPED + 1)); log "skip    $n（已在 $BRANCH）"
+          SKIPPED=$((SKIPPED + 1)); log "skip    ${n}（已在 ${BRANCH}）"
         else
-          fail "$n：分支 $BRANCH 已在 $existing 检出"
+          fail "${n}：分支 $BRANCH 已在 $existing 检出"
         fi
       elif [ -e "$dest" ]; then
         if switch_to_branch "$dest" "$BRANCH"; then
           log "switch  $n → $BRANCH"
         else
-          fail "$n：$dest 已存在，且不是干净的 detached HEAD，不切换分支"
+          fail "${n}：$dest 已存在，且不是干净的 detached HEAD，不切换分支"
         fi
       elif add_worktree_on_branch "$src" "$dest" "$BRANCH"; then
-        WORKTREES=$((WORKTREES + 1)); log "worktree $n（$BRANCH）"
+        WORKTREES=$((WORKTREES + 1)); log "worktree ${n}（${BRANCH}）"
       else
-        fail "$n：开子 worktree 失败"
+        fail "${n}：开子 worktree 失败"
       fi
     else
       if [ -e "$dest" ]; then
-        SKIPPED=$((SKIPPED + 1)); log "skip    $n（已存在）"
+        SKIPPED=$((SKIPPED + 1)); log "skip    ${n}（已存在）"
       elif base="$(default_branch "$src")" && run git -C "$src" worktree add -q --detach "$dest" "$base"; then
-        WORKTREES=$((WORKTREES + 1)); log "worktree $n（detached，$base）"
+        WORKTREES=$((WORKTREES + 1)); log "worktree ${n}（detached，${base}）"
       else
-        fail "$n：开子 worktree 失败"
+        fail "${n}：开子 worktree 失败"
       fi
     fi
   done
