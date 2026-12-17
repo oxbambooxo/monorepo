@@ -433,6 +433,30 @@ cmd_worktree() {
   check_names_in_list "$list"
   task="$(dirname "$MAIN")/$(basename "$MAIN")-$slug"
 
+  # 预检：任何冲突都在动手之前报出来，避免留下半成品目录
+  local conflicts="" e
+  e="$(worktree_of_branch "$MAIN" "$BRANCH")"
+  if [ -n "$e" ] && [ "$e" != "$task" ]; then
+    conflicts="${conflicts}  workspace：分支 $BRANCH 已在 $e 检出"$'\n'
+  elif [ -z "$e" ] && [ -e "$task" ]; then
+    conflicts="${conflicts}  workspace：$task 已存在，但不是分支 $BRANCH 的 worktree"$'\n'
+  fi
+  for n in $NAMES; do
+    dest="$task/repos/$n"
+    e="$(worktree_of_branch "$MAIN/repos/$n" "$BRANCH")"
+    if [ -n "$e" ] && [ "$e" != "$dest" ]; then
+      conflicts="${conflicts}  ${n}：分支 $BRANCH 已在 $e 检出"$'\n'
+    elif [ -z "$e" ] && [ -e "$dest" ]; then
+      if git -C "$dest" symbolic-ref -q HEAD >/dev/null || [ -n "$(git -C "$dest" status --porcelain)" ]; then
+        conflicts="${conflicts}  ${n}：$dest 已存在，且不是干净的 detached HEAD，不能切到 $BRANCH"$'\n'
+      fi
+    fi
+  done
+  if [ -n "$conflicts" ]; then
+    printf '有以下冲突，没有做任何改动：\n%s' "$conflicts" >&2
+    exit 1
+  fi
+
   # workspace 本身
   run git -C "$MAIN" fetch -q origin
   existing="$(worktree_of_branch "$MAIN" "$BRANCH")"
