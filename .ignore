@@ -1,0 +1,2 @@
+# repos/ 被 .gitignore 忽略；这里把它加回来，让 rg / Grep 能搜到子仓库
+!/repos/

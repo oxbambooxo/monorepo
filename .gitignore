@@ -1,0 +1,7 @@
+# init.sh clone 或开 worktree 的子仓库，不进 git
+/repos/
+# init.sh 生成的软链和权限配置，不进 git
+/development/.claude/
+/development/.agents/
+/development/.codex/
+.DS_Store
